@@ -1,0 +1,5 @@
+# m2_top with FULL = 1 only, after m2_top.ucf. MIG's own TIG, which it leaves commented out: selfrefresh_enter is tied to 0 in
+# pano_ddr2.v, so this register is set by nothing and never toggles, but xst keeps it in this variant (and trims it in the
+# one-core build, where this line would fail NGDBUILD).
+# Xilinx prescribes it for this path (register to samc_0, a clock-domain crossing): mirror https://chipdebug.com/forum-post/11526.html.
+NET "u_ddr/memc?_wrapper_inst/mcb_ui_top_inst/mcb_raw_wrapper_inst/gen_term_calib.mcb_soft_calibration_top_inst/mcb_soft_calibration_inst/SELFREFRESH_MCB_REQ" TIG;

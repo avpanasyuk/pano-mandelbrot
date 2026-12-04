@@ -1,0 +1,12 @@
+# m2_top's own constraints, after rtl/video/pano_dvi.ucf and MIG's pano_ddr2.ucf (scripts/mig_gen.sh, USER=1).
+# Crossings, each through a two-flop synchroniser: the clock lock and calib_done into the pixel clock, the status into clk25.
+# The power-on reset goes into MIG's async-assert reset synchronisers.
+INST "por_*"       TNM = "M2_POR";
+INST "lock_sync_0" TNM = "M2_SYNC";
+INST "cal_s0_*"    TNM = "M2_SYNC";
+INST "pix_s_0"     TNM = "M2_SYNC";
+INST "fault_s_0"   TNM = "M2_SYNC";
+INST "fill_s_0"    TNM = "M2_SYNC";
+INST "st_s0_*"     TNM = "M2_SYNC";
+TIMESPEC TS_M2_POR  = FROM "M2_POR" TIG;
+TIMESPEC TS_M2_SYNC = TO "M2_SYNC" TIG;

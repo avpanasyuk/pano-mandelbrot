@@ -1,0 +1,10 @@
+# Pano Logic G2 pins, from Tom Verbeure's reverse-engineered Pano.ucf (github.com/tomverbeure/panologic-g2).
+CONFIG VCCAUX = "2.5";
+
+NET "SYSCLK" LOC = Y13 | IOSTANDARD = LVCMOS33;
+NET "SYSCLK" TNM_NET = SYSCLK;
+TIMESPEC TS_CLK = PERIOD "SYSCLK" 25 MHz HIGH 50%;
+
+NET "LED_RED"   LOC = E12 | IOSTANDARD = LVCMOS33;
+NET "LED_BLUE"  LOC = H13 | IOSTANDARD = LVCMOS33;
+NET "LED_GREEN" LOC = F13 | IOSTANDARD = LVCMOS33;

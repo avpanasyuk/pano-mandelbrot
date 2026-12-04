@@ -1,0 +1,12 @@
+# mandel_top's own constraints, after rtl/video/pano_dvi.ucf (the board pins).
+# The render (rclk) and pixel (clk0) domains meet only at the framebuffer's dual-port block RAMs and the
+# swap toggles, which are double-synchronised.
+NET "rclk" TNM_NET = TN_rclk;
+NET "clk0" TNM_NET = TN_pclk;
+TIMESPEC TS_r2p = FROM "TN_rclk" TO "TN_pclk" TIG;
+TIMESPEC TS_p2r = FROM "TN_pclk" TO "TN_rclk" TIG;
+# The clock-lock status (from the SYSCLK-domain PLL reset counter) enters each clock domain through a two-flop
+# synchronizer.
+INST "lock_sync_0" TNM = "TN_lock_sync";
+INST "rlock_0"     TNM = "TN_lock_sync";
+TIMESPEC TS_lock_sync = TO "TN_lock_sync" TIG;

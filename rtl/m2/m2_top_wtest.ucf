@@ -1,0 +1,3 @@
+# m2_top with WTEST = 1 only, after m2_top.ucf: the write-load status synchronisers (xst removes them in the other variants).
+INST "lb_s_0"      TNM = "M2_SYNC";
+INST "ll_s_0"      TNM = "M2_SYNC";
