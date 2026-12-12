@@ -1,0 +1,9 @@
+# Fujitsu DZ22-2 only, after pano_dvi.ucf. The board is a G2 rev B (XC6SLX150) inside a 22" monitor: the clock, DDR2 and both
+# Chrontels are on the G2's pins (checked against the DZ22-2 schematic). Chrontel 1 feeds the LCD's scaler, Chrontel 2 the
+# external DVI connector. The G2's LED pins are not connected.
+# Status code to the scaler's CPU, which powers the LCD and drives the power switch's LED; 10K pulldowns on the board.
+# Pins: github.com/skiphansen/panologic-g2, branch DZ22-2_test; the codes' meanings: github.com/skiphansen/panog2_dz22.
+NET "PWR_STATUS[0]" LOC = F8  | IOSTANDARD = LVCMOS33;
+NET "PWR_STATUS[1]" LOC = F9  | IOSTANDARD = LVCMOS33;
+NET "PWR_STATUS[2]" LOC = H10 | IOSTANDARD = LVCMOS33;
+NET "PWR_STATUS[3]" LOC = H11 | IOSTANDARD = LVCMOS33;

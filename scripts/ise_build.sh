@@ -7,6 +7,7 @@
 # Several UCFs are concatenated in order (the board pins, then a design's own constraints).
 #
 # Part: the G2 Rev C's XC6SLX100-2FGG484. Override with PART=... for a Rev B (xc6slx150-2fgg484).
+# DEFINES: Verilog macros for xst, separated by spaces. BITGEN_OPTS: further bitgen options.
 set -euo pipefail
 
 PART=${PART:-xc6slx100-2-fgg484}
@@ -36,6 +37,7 @@ run
 -opt_mode Speed
 -opt_level 1
 EOF
+[ -z "${DEFINES:-}" ] || echo "-define {$DEFINES}" >> "$top.xst"
 
 xst -ifn "$top.xst" -ofn "$top.syr"
 ngdbuild -uc "$ucf" -p "$PART" "$top.ngc" "$top.ngd"
@@ -43,7 +45,7 @@ map -w -p "$PART" -o "${top}_map.ncd" "$top.ngd" "$top.pcf"
 par -w "${top}_map.ncd" "$top.ncd" "$top.pcf"
 trce -v 3 -o "$top.twr" "$top.ncd" "$top.pcf"
 # Compressed: a small design then fits a free flash slot (0x6d0000, 1216 K) instead of only the 3.3 MB golden one.
-bitgen -w -g Binary:Yes -g Compress "$top.ncd" "$top.bit" "$top.pcf"
+bitgen -w -g Binary:Yes -g Compress ${BITGEN_OPTS:-} "$top.ncd" "$top.bit" "$top.pcf"
 
 grep -m1 "timing errors\|All constraints were met" "$top.twr" || true
 grep -A3 "Slice Logic Utilization" "${top}_map.mrp" | head -4 || true

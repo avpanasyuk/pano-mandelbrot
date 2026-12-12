@@ -13,7 +13,7 @@
 #   - the traffic generator covers the whole memory (HW_TESTING), not MIG's simulation-sized window
 set -euo pipefail
 src=$(readlink -f "$1"); out=$(readlink -f -m "$2")
-if ! command -v coregen >/dev/null; then
+if ! command -v coregen >/dev/null || [ -z "${XILINX:-}" ]; then
     ise=${XILINX_DS:-/opt/Xilinx/14.7/ISE_DS}
     set +u; . "$ise/settings64.sh" "$ise" >/dev/null; set -u
 fi

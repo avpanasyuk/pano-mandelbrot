@@ -1,9 +1,13 @@
+<img width="50%" alt="G2_MandelbrotDz22" src="https://github.com/user-attachments/assets/802886e1-beeb-4840-98de-34a09320d327" />
+
 # Pano Logic G2 Mandelbrot fly-through
 
-Gateware that turns a **Pano Logic G2** thin client (Spartan-6 XC6SLX100, rev C) into a standalone wall panel. The
+Gateware that turns a **Pano Logic G2** thin client into a standalone wall panel. The
 board boots from its own SPI flash, computes a continuous dive into the Mandelbrot set on the FPGA, and drives a
 1920×1080 at 60 Hz display. No PC and no CPU are involved: the dive, the rendering, the resampling and the colouring
 are all in logic.
+
+The [Fujitsu Zero Client DZ22-2](https://github.com/skiphansen/panog2_dz22) shown above is also supported at DZ22-2's native resolution of 1680x1050.
 
 ## What it does
 
@@ -28,7 +32,7 @@ The design write-up, with the arithmetic, bandwidth and timing measurements and 
 |---|---|
 | `rtl/m2/` | the panel image: `m2_top.v` (`FULL = 1` is the fly-through, `FULL = 0` a static-keyframe test), renderer, sequencer, row reader, resampler, palette |
 | `rtl/mandel/` | the iteration core (`mandel_core.v`, `mul35s.v`) and M1, an earlier block-RAM-only version (384×216, enlarged 5×) |
-| `rtl/video/` | Chrontel CH7301 I2C init and DDR pads, 1080p60 clocks and timing, the board UCF (`pano_dvi.ucf`) |
+| `rtl/video/` | Chrontel CH7301 I2C init and DDR pads, clocks and timing (1080p60 by default), the board UCF (`pano_dvi.ucf`, plus `pano_dz22.ucf` for the DZ22-2) |
 | `rtl/ddr/` | MIG 3.92 project for the two MT47H32M16 DDR2 chips, plus a DDR2 test and a throughput test |
 | `rtl/blink/` | first light |
 | `sim/` | ISim testbenches; most compare against vectors from the Python models (`gen_*.py`) |
@@ -49,6 +53,22 @@ xst/map/par/bitgen, leaving `m2_top.bit` and `m2_top.bin` in `<outdir>`. If pyth
 run it with `STAGE=tables` on one and `STAGE=ise` on the other over a shared `<outdir>`. `ise_build.sh` targets `xc6slx100-2-fgg484`; set `PART=xc6slx150-2-fgg484` for a rev B board (not
 tried).
 
+For the **Fujitsu DZ22-2**, a 22" monitor with a rev B G2 inside (XC6SLX150), use
+
+```
+BOARD=dz22 scripts/build_m2.sh <outdir>
+```
+
+with an `<outdir>` of its own. The pins are the G2's; the build adds `rtl/video/pano_dz22.ucf` and the `PWR_STATUS`
+sequence that wakes the LCD (as in Skip Hansen's
+[DZ22-2 test](https://github.com/skiphansen/panologic-g2/tree/DZ22-2_test), which runs 1080p on both outputs), and
+leaves unused pins without pulldowns. The LCD is on the G2's DVI port and the external DVI connector on its micro-HDMI
+port. Both run at the LCD's native 1680×1050, with the timing its EDID asks for
+([capture](https://github.com/skiphansen/panog2_dz22/blob/master/README.md#edid-info)): 146.25 MHz, 2240×1089 total,
+hsync negative, vsync positive. The keyframes are the same as for 1080p; the LCD shows a smaller window of them. A split
+build needs `BOARD=dz22` in both stages. The G2's status LED is not present.
+Runs on a DZ22-2 (loaded over JTAG); all timing constraints met, worst pixel clock slack 0.317 ns.
+
 The DDR2 controllers use **uncalibrated termination**: with MIG's calibrated termination one of the two chips read
 back all zeros on this board, which fits a missing RZQ resistor.
 
@@ -63,6 +83,8 @@ python3 scripts/pano_ldr.py <pano> cmd "flash m2_top.bin 0x40000"
 python3 scripts/pano_ldr.py <pano> cmd "verify"
 python3 scripts/pano_ldr.py <pano> cmd "reboot 0x40000"
 ```
+
+On a DZ22-2 or a rev B board (16 MB flash), use 0x900000, which is free in the stock layout, instead of 0x40000.
 
 `pano_ldr.py dump` reads flash back to a file; back up the golden slot before the first flash.
 

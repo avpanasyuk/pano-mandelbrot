@@ -1,4 +1,4 @@
-"""Tables for rtl/m2/m2_view.v and the static keyframe's parameters. usage: m2_tables.py <dir> (writes frames.hex, phase.hex, hpan.hex, tpan.hex, tgt.hex, srgb.hex)
+"""Tables for rtl/m2/m2_view.v and the static keyframe's parameters. usage: m2_tables.py <dir> [<width> <height>] (the display, default 1920 1080; writes frames.hex, phase.hex, hpan.hex, tpan.hex, tgt.hex, srgb.hex)
 Record: e0x 39, e0y 39 (24 fraction bits), s 26 (2.24), width 10 (1/256), rec0 15, rec1 15; 32 scales from 1.0 to 1.53 (frames.hex, the static
 picture), 4096 scales 1.53 * 2^(-k/8192) (phase.hex, m2_seq)."""
 import os
@@ -7,14 +7,15 @@ import numpy as np
 import m2_model as m
 
 NX, NY = 2964, 1668
+PIX, LINES = 1920, 1080                                     # default display
 
 
-def record(s):
+def record(s, pix=PIX, lines=LINES):
     si = int(round(s * (1 << 24)))
-    e0 = [(n << 23) - d * si // 2 for n, d in ((NX, 1920), (NY, 1080))]
+    e0 = [(n << 23) - d * si // 2 for n, d in ((NX, pix), (NY, lines))]
     width, base = int(round(s * 256)), si >> 16
     recs = [int(round(2 ** 30 / (width * h))) for h in (base, base + 1)]
-    for e, n, d in ((e0[0], NX, 1920), (e0[1], NY, 1080)):
+    for e, n, d in ((e0[0], NX, pix), (e0[1], NY, lines)):
         assert e >= 0 and e + d * si <= n << 24
     return e0[0], e0[1], si, width, recs[0], recs[1]
 
@@ -48,20 +49,21 @@ def srgb():
 
 
 if __name__ == '__main__':
+    pix, lines = (int(v) for v in sys.argv[2:4]) if len(sys.argv) > 2 else (PIX, LINES)
     with open(os.path.join(sys.argv[1], 'frames.hex'), 'w', newline='\n') as f:
         for k in range(32):
             v = 0
-            for x, bits in zip(record(1.53 ** (k / 31)), (39, 39, 26, 10, 15, 15)):
+            for x, bits in zip(record(1.53 ** (k / 31), pix, lines), (39, 39, 26, 10, 15, 15)):
                 assert 0 <= x < 1 << bits
                 v = v << bits | x
             f.write('%036x\n' % v)
     with open(os.path.join(sys.argv[1], 'phase.hex'), 'w', newline='\n') as f:
         for k in range(4096):
             v = 0
-            for x, bits in zip(record(1.53 * 2 ** (-k / 8192)), (39, 39, 26, 10, 15, 15)):
+            for x, bits in zip(record(1.53 * 2 ** (-k / 8192), pix, lines), (39, 39, 26, 10, 15, 15)):
                 v = v << bits | x
             f.write('%036x\n' % v)
-    # m2_seq: level 0 shows a 4.27 wide view at s = 1.53
+    # m2_seq: level 0 shows a 4.27 wide view at s = 1.53 on 1920 pixels; the same pitch for every display
     w0 = 4.27 / (1920 * 1.53) * 2 ** 41                     # 10 fraction bits more than the coordinates
     with open(os.path.join(sys.argv[1], 'tgt.hex'), 'w', newline='\n') as f:
         for x, y in TARGETS:
@@ -77,7 +79,7 @@ if __name__ == '__main__':
             for l, xy in enumerate(row):
                 q = [int(round(v * 256)) for v in xy]
                 f.write('%010x\n' % ((q[0] & 0x7ffff) << 19 | q[1] & 0x7ffff))
-                for v, d, n in ((q[0], 1920, NX), (q[1], 1080, NY)):                # the view stays inside the keyframe
+                for v, d, n in ((q[0], pix, NX), (q[1], lines, NY)):                # the view stays inside the keyframe
                     assert abs(v) < 1 << 18
                     assert (abs(v) / 256 * h[4096 * (l > 0):][:4096] / 2 ** 19 < n / 2 - d / 2 * s - 2).all()
     print("DB0 = 45'h%09x, DB1 = 45'h%09x" % (round(w0), round(w0 / 2 ** 0.5)))
