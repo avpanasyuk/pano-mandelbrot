@@ -45,7 +45,7 @@ map -w -p "$PART" -o "${top}_map.ncd" "$top.ngd" "$top.pcf"
 par -w "${top}_map.ncd" "$top.ncd" "$top.pcf"
 trce -v 3 -o "$top.twr" "$top.ncd" "$top.pcf"
 # Compressed: a small design then fits a free flash slot (0x6d0000, 1216 K) instead of only the 3.3 MB golden one.
-bitgen -w -g Binary:Yes -g Compress ${BITGEN_OPTS:-} "$top.ncd" "$top.bit" "$top.pcf"
+bitgen -w -g Binary:Yes -g Compress -g ConfigRate:26 ${BITGEN_OPTS:-} "$top.ncd" "$top.bit" "$top.pcf"
 
 grep -m1 "timing errors\|All constraints were met" "$top.twr" || true
 grep -A3 "Slice Logic Utilization" "${top}_map.mrp" | head -4 || true
