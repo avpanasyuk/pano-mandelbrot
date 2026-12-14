@@ -1,5 +1,5 @@
 """Expected pixels for tb_m2_view: LINES display lines of frame record 31 from a keyframe whose counts are a function of
-(row, column), through the palette, the direct two-dimensional sums and the sRGB table. usage: gen_view.py <dir>"""
+(row, column), through the palette, the direct two-dimensional sums and the sRGB table. usage: gen_view.py <dir> [<width> <height>]"""
 import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'scripts'))
@@ -8,8 +8,9 @@ import m2_pal
 import m2_tables as t
 from m2_fixed import weights
 
-LINES, PIX = 20, 1920
-ex0, ey0, si, width, *recs = t.record(1.53)
+LINES = 20
+PIX, HEIGHT = (int(v) for v in sys.argv[2:4]) if len(sys.argv) > 2 else (t.PIX, t.LINES)
+ex0, ey0, si, width, *recs = t.record(1.53, PIX, HEIGHT)
 ex = (ex0 + si * np.arange(PIX + 1, dtype=np.int64)) >> 16
 ey = (ey0 + si * np.arange(LINES + 1, dtype=np.int64)) >> 16
 rows = int(ey[-1] >> 8) + 2

@@ -1,9 +1,12 @@
+<a href="https://youtu.be/cceourbEtZw"><img width="50%" alt="G2_MandelbrotDz22" src="https://github.com/user-attachments/assets/802886e1-beeb-4840-98de-34a09320d327" /></a>
+
 # Pano Logic G2 Mandelbrot fly-through
 
-Gateware that turns a **Pano Logic G2** thin client (Spartan-6 XC6SLX100, rev C) into a standalone wall panel. The
-board boots from its own SPI flash, computes a continuous dive into the Mandelbrot set on the FPGA, and drives a
+Gateware that turns a **Pano Logic G2** or a **[Fujitsu DZ22-2](https://github.com/skiphansen/panog2_dz22)** thin 
+client into a standalone wall panel. The board boots from its own SPI flash, computes a continuous dive into the Mandelbrot set on the FPGA, and drives a
 1920×1080 at 60 Hz display. No PC and no CPU are involved: the dive, the rendering, the resampling and the colouring
 are all in logic.
+
 
 ## What it does
 
@@ -49,6 +52,12 @@ xst/map/par/bitgen, leaving `m2_top.bit` and `m2_top.bin` in `<outdir>`. If pyth
 run it with `STAGE=tables` on one and `STAGE=ise` on the other over a shared `<outdir>`. `ise_build.sh` targets `xc6slx100-2-fgg484`; set `PART=xc6slx150-2-fgg484` for a rev B board (not
 tried).
 
+For the **Fujitsu DZ22-2** use
+
+```
+BOARD=dz22 scripts/build_m2.sh <outdir>
+```
+
 The DDR2 controllers use **uncalibrated termination**: with MIG's calibrated termination one of the two chips read
 back all zeros on this board, which fits a missing RZQ resistor.
 
@@ -62,6 +71,15 @@ python3 scripts/pano_ldr.py <pano> cmd "tftp <server>"
 python3 scripts/pano_ldr.py <pano> cmd "flash m2_top.bin 0x40000"
 python3 scripts/pano_ldr.py <pano> cmd "verify"
 python3 scripts/pano_ldr.py <pano> cmd "reboot 0x40000"
+```
+
+On rev B board or a DZ22-2 (16 MB flash), use 0x900000 instead of 0x40000.
+
+```
+python3 scripts/pano_ldr.py <pano> cmd "tftp <server>"
+python3 scripts/pano_ldr.py <pano> cmd "flash m2_top.bin 0x900000"
+python3 scripts/pano_ldr.py <pano> cmd "verify"
+python3 scripts/pano_ldr.py <pano> cmd "reboot 0x900000"
 ```
 
 `pano_ldr.py dump` reads flash back to a file; back up the golden slot before the first flash.

@@ -2,7 +2,7 @@
 // m2_seq with a fake renderer of random duration (some late): over several dives, the shown pitch x scale changes smoothly from
 // frame to frame, also at a new target (so does the view's centre, in display pixels), the view stays inside the keyframe, a shown buffer is always a completed render of the level it claims, the renderer
 // never gets the shown buffer, in the first 12000 frames (nothing late) the speed changes by under 4 % of full per frame, and both ends are reached.
-module tb_m2_seq #(parameter LMAX = 6);
+module tb_m2_seq #(parameter LMAX = 6, PIX = 1920, LINES = 1080);
     reg clk = 0; always #3.367 clk = ~clk;
     reg rst = 1, go = 0, newf = 0; wire rv, flush, ready, hold, rs; wire [143:0] rec; wire [25:0] base, rb; reg rd = 0;
     wire signed [44:0] rx0, ry0, rdp; wire [15:0] mx;
@@ -46,8 +46,8 @@ module tb_m2_seq #(parameter LMAX = 6);
             if (ready) begin
                 s = rec[65:40] / 16777216.0; zl = z; z = bd[sh] * s;
                 ex = rec[143:105] / 16777216.0; ey = rec[104:66] / 16777216.0;
-                if (ex < 1.0 || ey < 1.0 || ex + 1920 * s > 2963.0 || ey + 1080 * s > 1667.0) begin errs = errs + 1; if (errs < 8) $display("MISMATCH view outside %f %f", ex, ey); end
-                ccx = 1.0 * bx[sh] + (ex + 960 * s - 0.5) * bd[sh]; ccy = 1.0 * by[sh] + (ey + 540 * s - 0.5) * bd[sh];
+                if (ex < 1.0 || ey < 1.0 || ex + PIX * s > 2963.0 || ey + LINES * s > 1667.0) begin errs = errs + 1; if (errs < 8) $display("MISMATCH view outside %f %f", ex, ey); end
+                ccx = 1.0 * bx[sh] + (ex + PIX / 2 * s - 0.5) * bd[sh]; ccy = 1.0 * by[sh] + (ey + LINES / 2 * s - 0.5) * bd[sh];
                 if (!havel) begin cxl = ccx; cyl = ccy; havel = 1; end
                 else begin
                     r = z / zl; tj = 0;

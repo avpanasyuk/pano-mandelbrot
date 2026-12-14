@@ -5,7 +5,8 @@
 // A PLL on the DCM's dedicated CLKFX route (VCO 4 x 148.61 = 594 MHz, BANDWIDTH LOW) filters the DCM's output
 // jitter and gives 0/90/180/270: data leaves on 0/180, the transmitter's XCLK on 90/270, so its edges sit
 // mid-eye.
-module video_clocks (
+// MULT, DIV and PERIOD_NS (of the result) select another pixel clock; the PLL needs at least 100 MHz (VCO 400 MHz).
+module video_clocks #(parameter MULT = 107, DIV = 18, parameter real PERIOD_NS = 6.729) (
     input  wire sysclk_25,
     output wire clk0,
     output wire clk90,
@@ -21,8 +22,8 @@ module video_clocks (
     reg  [7:0] pll_rst_cnt = 8'hff;
 
     DCM_CLKGEN #(
-        .CLKFX_MULTIPLY (107),
-        .CLKFX_DIVIDE   (18),
+        .CLKFX_MULTIPLY (MULT),
+        .CLKFX_DIVIDE   (DIV),
         .CLKIN_PERIOD   (40.0),
         .SPREAD_SPECTRUM("NONE"),
         .STARTUP_WAIT   ("FALSE")
@@ -49,7 +50,7 @@ module video_clocks (
     PLL_BASE #(
         .BANDWIDTH      ("LOW"),
         .COMPENSATION   ("DCM2PLL"),
-        .CLKIN_PERIOD   (6.729),
+        .CLKIN_PERIOD   (PERIOD_NS),
         .DIVCLK_DIVIDE  (1),
         .CLKFBOUT_MULT  (4),
         .CLKOUT0_DIVIDE (4), .CLKOUT0_PHASE (0.0),

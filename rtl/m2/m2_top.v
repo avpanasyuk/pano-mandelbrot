@@ -4,12 +4,17 @@
 // Everything but the Chrontel setup runs on the pixel clock, the DDR2 user ports included.
 // LEDs: red and green while waiting for DDR2 calibration or filling; then green, or red once a fault was seen (latched:
 // underrun, a row outside the keyframe, an I2C byte not acknowledged, or the pixel clock stopped).
+// DZ22 defined: the Fujitsu DZ22-2, which has no LEDs but needs a status code on PWR_STATUS to power its LCD;
+// both outputs then run the LCD's native 1680x1050 instead of 1080p.
 module m2_top #(parameter WTEST = 0, FULL = 0, NCORE = 16) (
     input  wire        SYSCLK,          // the PHY's 125CLK pin: 25 MHz while the PHY is in reset
     output wire        GMII_RST_,
     output wire        LED_RED,
     output wire        LED_GREEN,
     output wire        LED_BLUE,
+`ifdef DZ22
+    output wire [3:0]  PWR_STATUS,
+`endif
     inout  wire        DVI_SPC,
     inout  wire        DVI_SPD,
     output wire        DVI_RESET_,
@@ -40,6 +45,20 @@ module m2_top #(parameter WTEST = 0, FULL = 0, NCORE = 16) (
     output wire        mcb3_dram_ck, mcb3_dram_ck_n,
     inout  wire        mcb3_rzq
 );
+`ifdef DZ22
+    // The LCD's preferred mode, detailed timing 1 of its EDID (github.com/skiphansen/panog2_dz22, README.md): 1680x1050 at
+    // 59.95 Hz, 146.25 MHz = 25 x 117/20 exactly, 2240 x 1089 total, hsync negative, vsync positive.
+    localparam CK_MULT = 117, CK_DIV = 20;
+    localparam real CK_NS = 6.838;
+    localparam H_ACT = 1680, H_FP = 104, H_SYNC = 176, H_TOT = 2240, HS_POS = 0;
+    localparam V_ACT = 1050, V_FP = 3,   V_SYNC = 6,   V_TOT = 1089, VS_POS = 1;
+`else
+    // CEA-861 1080p60 (video_clocks.v, video_timing.v)
+    localparam CK_MULT = 107, CK_DIV = 18;
+    localparam real CK_NS = 6.729;
+    localparam H_ACT = 1920, H_FP = 88, H_SYNC = 44, H_TOT = 2200, HS_POS = 1;
+    localparam V_ACT = 1080, V_FP = 4,  V_SYNC = 5,  V_TOT = 1125, VS_POS = 1;
+`endif
     assign GMII_RST_ = 1'b0;
     wire clk_ibufg, clk25;
     IBUFG u_ibufg (.I(SYSCLK), .O(clk_ibufg));
@@ -54,8 +73,16 @@ module m2_top #(parameter WTEST = 0, FULL = 0, NCORE = 16) (
     assign DVI_SPC = scl_oe ? 1'b0 : 1'bz;
     assign DVI_SPD = sda_oe ? 1'b0 : 1'bz;
 
+`ifdef DZ22
+    // Wakes the LCD as the working 1080p test does (skiphansen/panologic-g2, branch DZ22-2_test, spinal/sw/progmem.c):
+    // once the Chrontels are set up, 1 for a moment (2^23 clocks = 0.34 s), then 0.
+    reg [23:0] pwr_cnt = 24'd0;
+    always @(posedge clk25) if (rst25) pwr_cnt <= 24'd0; else if (i2c_done && !pwr_cnt[23]) pwr_cnt <= pwr_cnt + 24'd1;
+    assign PWR_STATUS = {3'b000, i2c_done & ~pwr_cnt[23]};
+`endif
+
     wire clk0, clk90, clk180, clk270, locked, stopped;
-    video_clocks u_clk (.sysclk_25(clk25), .clk0(clk0), .clk90(clk90), .clk180(clk180), .clk270(clk270), .clk_raw(), .locked(locked), .stopped(stopped));
+    video_clocks #(.MULT(CK_MULT), .DIV(CK_DIV), .PERIOD_NS(CK_NS)) u_clk (.sysclk_25(clk25), .clk0(clk0), .clk90(clk90), .clk180(clk180), .clk270(clk270), .clk_raw(), .locked(locked), .stopped(stopped));
     (* ASYNC_REG = "TRUE" *) reg [1:0] lock_sync = 2'b00;
     always @(posedge clk0) lock_sync <= {lock_sync[0], locked & ~stopped};
     wire rstp = ~lock_sync[1];
@@ -166,7 +193,8 @@ module m2_top #(parameter WTEST = 0, FULL = 0, NCORE = 16) (
     end endgenerate
 
     wire hs, vs, de, fault; wire [7:0] r, g, b;
-    m2_view #(.EXT(FULL)) u_view (.clk(clk0), .rst(rstp), .ready(filled), .newf(newf), .rec_valid(rec_valid), .flush(flush), .rec(rec), .base(base), .hs(hs), .vs(vs), .de(de), .r(r), .g(g), .b(b), .fault(fault),
+    m2_view #(.EXT(FULL), .H_ACT(H_ACT), .H_FP(H_FP), .H_SYNC(H_SYNC), .H_TOT(H_TOT), .HS_POS(HS_POS),
+        .V_ACT(V_ACT), .V_FP(V_FP), .V_SYNC(V_SYNC), .V_TOT(V_TOT), .VS_POS(VS_POS)) u_view (.clk(clk0), .rst(rstp), .ready(filled), .newf(newf), .rec_valid(rec_valid), .flush(flush), .rec(rec), .base(base), .hs(hs), .vs(vs), .de(de), .r(r), .g(g), .b(b), .fault(fault),
         .cmd_en(r_ce), .cmd_bl(r_bl), .cmd_addr(r_ad), .cmd_full(r_cf), .rd_en(r_en), .rd_empty(r_em), .rd_data(r_d));
 
     // one register stage per pad set: the two ports' pins sit in banks on opposite sides of the die
